@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2B Credit Intelligence | Liquid Glass</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.07);
+            --border: rgba(255, 255, 255, 0.15);
+            --accent: #00f2ff;
+        }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            background: radial-gradient(circle at top right, #1e293b, #0f172a);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #f8fafc;
+            overflow: hidden;
+        }
+
+        /* Efeito de Vidro Fluido ao fundo */
+        .liquid-blob {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: linear-gradient(135deg, #00d2ff 0%, #9d50bb 100%);
+            filter: blur(80px);
+            border-radius: 50%;
+            z-index: -1;
+            animation: float 15s infinite alternate ease-in-out;
+        }
+
+        @keyframes float {
+            0% { transform: translate(-20%, -20%) scale(1); }
+            100% { transform: translate(30%, 20%) scale(1.2); }
+        }
+
+        /* Container Liquid Glass */
+        .popup {
+            width: 90%;
+            max-width: 650px;
+            background: var(--glass);
+            backdrop-filter: blur(30px) saturate(150%);
+            -webkit-backdrop-filter: blur(30px) saturate(150%);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 { font-size: 1.4rem; font-weight: 600; margin-bottom: 24px; text-align: center; letter-spacing: -0.5px; }
+
+        .input-box {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        label { display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; color: rgba(255,255,255,0.6); }
+
+        textarea {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            color: #fff;
+            font-family: inherit;
+            resize: none;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(0, 0, 0, 0.3);
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.1);
+        }
+
+        .grid-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #fff;
+            color: #000;
+            transform: translateY(-2px);
+        }
+
+        #response-container {
+            margin-top: 25px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 18px;
+            border-left: 3px solid var(--accent);
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--accent);
+            display: none;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="liquid-blob"></div>
+
+    <div class="popup">
+        <h1>Análise de Cobrança B2B</h1>
+
+        <div class="input-box">
+            <label>Abordagem Personalizada</label>
+            <textarea id="in-abordagem" rows="2" placeholder="Como deseja falar com o cliente hoje?"></textarea>
+        </div>
+
+        <div class="input-box">
+            <label>Análise Analítica de Dados</label>
+            <textarea id="in-analise" rows="2" placeholder="O que a IA deve procurar no histórico financeiro?"></textarea>
+        </div>
+
+        <div class="input-box">
+            <label>Estratégia de Acordo</label>
+            <textarea id="in-acordo" rows="2" placeholder="Qual a condição especial para este caso?"></textarea>
+        </div>
+
+        <div class="grid-buttons">
+            <button onclick="chamarIA('abordagem')">Gerar Script</button>
+            <button onclick="chamarIA('analise')">Ver Feedback</button>
+            <button onclick="chamarIA('acordo')">Propor Acordo</button>
+        </div>
+
+        <div id="loader" class="loading">Sincronizando Firebase & Consultando Gemini...</div>
+        <div id="response-container"></div>
+    </div>
+
+    <script>
+        const API_KEY = "AIzaSyBRCqML2w658zdyNZ5CM9MZCCFeoGn7j7Y";
+        const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+
+        async function chamarIA(modo) {
+            const resContainer = document.getElementById('response-container');
+            const loader = document.getElementById('loader');
+            const promptUser = document.getElementById(`in-${modo}`).value;
+
+            if(!promptUser) {
+                alert("Por favor, preencha o campo correspondente.");
+                return;
+            }
+
+            loader.style.display = 'block';
+            resContainer.style.display = 'none';
+
+            // Simulação de extração do Firebase/GitHub feita pela IA
+            // Em produção, aqui você faria o fetch dos dados reais
+            const dadosContexto = `
+                DADOS EXTRAÍDOS (GITHUB/FIREBASE):
+                - Cliente: TechSolutions B2B
+                - Dívida: R$ 125.400,00
+                - Atraso: 42 dias
+                - Histórico de Conversas: Cliente mencionou atraso de repasse de fornecedor no dia 10. 
+                - Comportamento: Promete pagamentos mas raramente cumpre prazos curtos.
+            `;
+
+            const instrucaoSistema = `
+                Você é o motor de inteligência de uma plataforma de cobrança B2B. 
+                Sua tarefa é ler os dados acima e o pedido do usuário para gerar um feedback 100% analítico e pronto para uso.
+                Ação atual: ${modo.toUpperCase()}
+                Pedido do Usuário: ${promptUser}
+            `;
+
+            try {
+                const response = await fetch(ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: dadosContexto + instrucaoSistema }] }]
+                    })
+                });
+
+                const data = await response.json();
+                const textoIA = data.candidates[0].content.parts[0].text;
+
+                resContainer.innerHTML = `<strong>Resultado:</strong><br>${textoIA}`;
+                resContainer.style.display = 'block';
+
+            } catch (error) {
+                resContainer.innerHTML = "Erro ao conectar com a API. Verifique a cota ou a chave.";
+                resContainer.style.display = 'block';
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
